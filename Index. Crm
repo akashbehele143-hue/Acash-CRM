@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACash CRM (PWA)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (Excel Upload) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .active-tab { border-bottom: 3px solid #3b82f6; color: #3b82f6; font-weight: bold; }
+        .pin-input { -webkit-text-security: disc; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-900 pb-20">
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="fixed inset-0 bg-slate-900 flex flex-col justify-center items-center z-50 px-6">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">ACash CRM</h2>
+            <p class="text-sm text-gray-500 mb-6">कृपया लॉग इन करण्यासाठी PIN टाका</p>
+            
+            <div class="flex justify-center gap-3 mb-6">
+                <input type="password" maxlength="4" class="pin-input w-12 h-12 text-center text-2xl border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none" id="pin1" onkeyup="movePin(this, 'pin2')">
+                <input type="password" maxlength="4" class="pin-input w-12 h-12 text-center text-2xl border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none" id="pin2" onkeyup="movePin(this, 'pin3')">
+                <input type="password" maxlength="4" class="pin-input w-12 h-12 text-center text-2xl border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none" id="pin3" onkeyup="movePin(this, 'pin4')">
+                <input type="password" maxlength="4" class="pin-input w-12 h-12 text-center text-2xl border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none" id="pin4" onkeyup="verifyLogin(this)">
+            </div>
+            <p id="loginError" class="text-red-500 text-xs hidden mb-4">गलत PIN! पुन्हा प्रयत्न करा.</p>
+            <p class="text-[10px] text-gray-400">Admin PIN: 1234 • Team PIN: 1111</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="appContainer" class="hidden">
+        
+        <!-- HEADER -->
+        <header class="bg-white shadow-sm sticky top-0 z-40 px-4 py-3 flex justify-between items-center border-b border-gray-200">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white p-2 rounded-xl">
+                    <i data-lucide="phone-call" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold text-slate-800">ACash CRM</h1>
+                    <p id="userRoleBadge" class="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 rounded-full inline-block">Team Mode</p>
+                </div>
+            </div>
+            <button onclick="logout()" class="p-2 text-gray-400 hover:text-red-500">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+            </button>
+        </header>
+
+        <!-- TABS -->
+        <div class="bg-white shadow-sm flex border-b text-sm text-gray-500 sticky top-[60px] z-35">
+            <button onclick="switchTab('calling')" id="tab-calling" class="flex-1 py-3 text-center active-tab flex items-center justify-center gap-1">
+                <i data-lucide="phone" class="w-4 h-4"></i> कॉलिंग लिस्ट
+            </button>
+            <button onclick="switchTab('upload')" id="tab-upload" class="flex-1 py-3 text-center flex items-center justify-center gap-1">
+                <i data-lucide="upload" class="w-4 h-4"></i> शीट अपलोड
+            </button>
+            <button onclick="switchTab('settings')" id="tab-settings" class="flex-1 py-3 text-center flex items-center justify-center gap-1">
+                <i data-lucide="settings" class="w-4 h-4"></i> टीम व सेटिंग
+            </button>
+        </div>
+
+        <!-- TAB CONTENT: CALLING -->
+        <div id="content-calling" class="p-4 space-y-4">
+            <div class="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-700">ग्राहकांची यादी</h3>
+                <button onclick="confirmClearAll('calls')" class="text-red-500 border border-red-100 text-xs px-2.5 py-1 rounded-lg hover:bg-red-50 font-semibold flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+                </button>
+            </div>
+            
+            <div id="callingList" class="space-y-3">
+                <!-- Data will load here dynamically -->
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: UPLOAD -->
+        <div id="content-upload" class="p-4 space-y-4 hidden">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                <h2 class="font-bold text-gray-800 text-base">नवीन एक्सेल (.xlsx) अपलोड करा</h2>
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center cursor-pointer hover:border-blue-500" onclick="document.getElementById('excelFileInput').click()">
+                    <i data-lucide="file-spreadsheet" class="w-10 h-10 mx-auto text-blue-500 mb-2"></i>
+                    <p class="text-xs text-gray-500">येथे टॅप करून फाईल निवडा</p>
+                    <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="hidden" onchange="handleExcelUpload(event)">
+                </div>
+            </div>
+
+            <!-- Uploaded batches info -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800">अपलोड केलेले बॅचेस</h3>
+                    <button onclick="confirmClearAll('batches')" class="text-red-500 border border-red-100 text-xs px-2.5 py-1 rounded-lg hover:bg-red-50 font-semibold flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+                    </button>
+                </div>
+                <div id="batchList" class="space-y-3">
+                    <!-- Batch List from JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: SETTINGS -->
+        <div id="content-settings" class="p-4 space-y-4 hidden">
+            <!-- WhatsApp Links Manager -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
+                <h2 class="font-bold text-gray-800 flex items-center gap-1.5"><i data-lucide="message-square" class="text-green-500 w-5 h-5"></i> WhatsApp क्विक लिंक्स मॅनेजर</h2>
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Dhan Link</label>
+                        <input type="text" id="linkDhan" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-blue-500" placeholder="https://dhan.co/... (तुमची रेफरल लिंक)">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">EC Markets Link</label>
+                        <input type="text" id="linkEC" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-blue-500" placeholder="https://ecmarkets.com/...">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Crypto (BINANCE/etc) Link</label>
+                        <input type="text" id="linkCrypto" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-blue-500" placeholder="https://binance.com/...">
+                    </div>
+                    <button onclick="saveWhatsAppLinks()" class="w-full bg-green-600 text-white py-2.5 rounded-xl font-bold hover:bg-green-700 flex justify-center items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i> लिंक्स सेव्ह करा
+                    </button>
+                </div>
+            </div>
+
+            <!-- Global Action / Admin Panel Info -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center">
+                <h3 class="font-bold text-red-600 mb-2">डेंजर झोन</h3>
+                <p class="text-xs text-gray-500 mb-4">तुम्ही संपूर्ण ॲपचा सर्व जुना डेटा आणि सेटिंग्स पूर्णपणे डिलीट करू शकता.</p>
+                <button onclick="fullResetApp()" class="w-full bg-red-100 hover:bg-red-200 text-red-600 py-2.5 rounded-xl text-sm font-bold flex justify-center items-center gap-1.5 border border-red-200">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> संपूर्ण ॲप डेटा रीसेट करा
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CALL UPDATE MODAL -->
+    <div id="callModal" class="fixed inset-0 bg-black/50 hidden justify-center items-end md:items-center z-50 px-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-6 space-y-4 shadow-2xl transition-transform transform translate-y-full" id="callModalContent">
+            <div class="flex justify-between items-center">
+                <h3 id="modalCustName" class="text-lg font-bold text-gray-800">कॉल अपडेट</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <div class="space-y-2">
+                <label class="text-xs font-semibold text-gray-400">कॉल रिस्पॉन्स निवडा</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="selectResponse('Completed (done)')" class="modal-btn border border-gray-200 hover:bg-green-50 hover:text-green-600 p-3 rounded-xl font-bold text-sm text-center">✅ Completed (Done)</button>
+                    <button onclick="selectResponse('Follow Up / Busy')" class="modal-btn border border-gray-200 hover:bg-yellow-50 hover:text-yellow-600 p-3 rounded-xl font-bold text-sm text-center">⏳ Follow Up / Busy</button>
+                    <button onclick="selectResponse('Rejected / Cancel')" class="modal-btn border border-gray-200 hover:bg-red-50 hover:text-red-600 p-3 rounded-xl font-bold text-sm text-center">❌ Rejected / Cancel</button>
+                    <button onclick="selectResponse('Custom')" class="modal-btn border border-gray-200 hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-bold text-sm text-center">✏️ Custom Reason</button>
+                </div>
+            </div>
+
+            <div id="customReasonBox" class="hidden space-y-2">
+                <label class="text-xs font-semibold text-gray-400">कारण किंवा नोट्स लिहा</label>
+                <textarea id="customNotes" rows="2" class="w-full border border-gray-300 rounded-xl p-3 focus:outline-blue-500 text-sm" placeholder="उदा: संध्याकाळी बोलू, चुकीचा नंबर इ..."></textarea>
+            </div>
+
+            <button onclick="submitCallStatus()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold flex justify-center items-center gap-2">
+                <i data-lucide="check-circle" class="w-5 h-5"></i> स्टेटस सेव्ह करा
+            </button>
+        </div>
+    </div>
+
+    <!-- WHATSAPP SHARE MODAL (ONE-TAP) -->
+    <div id="waModal" class="fixed inset-0 bg-black/50 hidden justify-center items-end md:items-center z-50 px-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl md:rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800">लिंक पाठवा (WhatsApp)</h3>
+                <button onclick="closeWaModal()" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <p id="waModalCustName" class="text-xs text-gray-500"></p>
+            
+            <div class="space-y-3">
+                <button onclick="sendLinkWA('dhan')" id="btnWA-dhan" class="w-full border-2 border-green-500 text-green-600 p-3.5 rounded-xl font-bold text-sm flex justify-between items-center hover:bg-green-50">
+                    <span>🪙 Dhan link</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+                <button onclick="sendLinkWA('ec')" id="btnWA-ec" class="w-full border-2 border-blue-500 text-blue-600 p-3.5 rounded-xl font-bold text-sm flex justify-between items-center hover:bg-blue-50">
+                    <span>📈 EC Markets link</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+                <button onclick="sendLinkWA('crypto')" id="btnWA-crypto" class="w-full border-2 border-purple-500 text-purple-600 p-3.5 rounded-xl font-bold text-sm flex justify-between items-center hover:bg-purple-50">
+                    <span>💳 Crypto link</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-[10px] text-gray-400 text-center">टीप: टीम & सेटिंगमध्ये आधी योग्य लिंक्स सेव्ह केल्या आहेत ना याची खात्री करा.</p>
+        </div>
+    </div>
+
+    <!-- JS LOGIC -->
+    <script>
+        let currentRole = 'team';
+        let uploadCount = 0;
+        let activeTab = 'calling';
+
+        // Sample App State
+        let db = {
+            customers: [],
+            batches: [],
+            whatsappLinks: { dhan: '', ec: '', crypto: '' }
+        };
+
+        let selectedCustomerIndex = null;
+        let selectedResponseText = '';
+
+        // LOAD ON START
+        window.onload = function() {
+            lucide.createIcons();
+            loadLocalStorage();
+            renderAll();
+        }
+
+        // LOAD FROM LOCAL STORAGE
+        function loadLocalStorage() {
+            const data = localStorage.getItem('acash_db');
+            if (data) {
+                try { db = JSON.parse(data); } catch(e) { console.error(e); }
+            }
+            // Setup Links inputs
+            document.getElementById('linkDhan').value = db.whatsappLinks?.dhan || '';
+            document.getElementById('linkEC').value = db.whatsappLinks?.ec || '';
+            document.getElementById('linkCrypto').value = db.whatsappLinks?.crypto || '';
+        }
+
+        function saveDB() {
+            localStorage.setItem('acash_db', JSON.stringify(db));
+        }
+
+        // LOGIN SYSTEM
+        function movePin(current, nextId) {
+            if (current.value.length >= 1) {
+                document.getElementById(nextId).focus();
+            }
+        }
+
+        function verifyLogin(fourthInput) {
+            const pin = document.getElementById('pin1').value + 
+                        document.getElementById('pin2').value + 
+                        document.getElementById('pin3').value + 
+                        fourthInput.value;
+            
+            if (pin === "1234") { // Admin
+                currentRole = "admin";
+                document.getElementById("userRoleBadge").innerText = "Admin (प्रशासक)";
+                document.getElementById("loginScreen").classList.add("hidden");
+                document.getElementById("appContainer").classList.remove("hidden");
+            } else if (pin === "1111") { // Team
+                currentRole = "team";
+                document.getElementById("userRoleBadge").innerText = "Team Mode";
+                document.getElementById("loginScreen").classList.add("hidden");
+                document.getElementById("appContainer").classList.remove("hidden");
+            } else {
+                document.getElementById("loginError").classList.remove("hidden");
+                // Reset Pin inputs
+                document.getElementById('pin1').value = '';
+                document.getElementById('pin2').value = '';
+                document.getElementById('pin3').value = '';
+                fourthInput.value = '';
+                document.getElementById('pin1').focus();
+            }
+        }
+
+        function logout() {
+            document.getElementById("loginScreen").classList.remove("hidden");
+            document.getElementById("appContainer").classList.add("hidden");
+            document.getElementById('pin1').value = '';
+            document.getElementById('pin2').value = '';
+            document.getElementById('pin3').value = '';
+            document.getElementById('pin4').value = '';
+            document.getElementById('pin1').focus();
+        }
+
+        // NAVIGATION TABS
+        function switchTab(tabId) {
+            document.getElementById(`content-${activeTab}`).classList.add("hidden");
+            document.getElementById(`tab-${activeTab}`).classList.remove("active-tab");
+
+            document.getElementById(`content-${tabId}`).classList.remove("hidden");
+            document.getElementById(`tab-${tabId}`).classList.add("active-tab");
+            activeTab = tabId;
+        }
+
+        // RE-RENDER ALL DATA
+        function renderAll() {
+            renderCallingList();
+            renderBatches();
+            lucide.createIcons();
+        }
+
+        // EXCEL HANDLING & PARSING
+        function handleExcelUpload(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+            const file = files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(event) {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const sheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[sheetName];
+                const rawJson = XLSX.utils.sheet_to_json(worksheet, {defval: ""});
+
+                if (rawJson.length === 0) {
+                    alert("या एक्सेलमध्ये डेटा नाही!");
+                    return;
+                }
+
+                const batchId = 'Batch-' + Date.now().toString().slice(-6);
+                const customersToAdd = rawJson.map((row, idx) => {
+                    return {
+                        id: 'c-' + Date.now() + '-' + idx,
+                        batchId: batchId,
+                        fileName: file.name,
+                        name: row['Name'] || row['ग्राहक'] || row['नाम'] || 'नवीन ग्राहक',
+                        mobile: row['Mobile'] || row['Phone'] || row['मोबाईल'] || '',
+                        altMobile: row['Alt Mobile'] || row['Alternate'] || '',
+                        service: row['Service'] || row['काम'] || '',
+                        status: 'Pending', // Pending, Completed, FollowUp, Rejected, etc.
+                        notes: '',
+                        timestamp: ''
+                    }
+                });
+
+                db.batches.push({
+                    id: batchId,
+                    name: file.name,
+                    addedAt: new Date().toLocaleDateString('mr-IN'),
+                    status: 'Open',
+                    total: customersToAdd.length
+                });
+
+                db.customers.push(...customersToAdd);
+                saveDB();
+                renderAll();
+                alert(`यशस्वीपणे ${customersToAdd.length} लीड्स अपलोड झाले!`);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // RENDER CUSTOMERS ON CALLING TAB
+        function renderCallingList() {
+            const container = document.getElementById("callingList");
+            container.innerHTML = "";
+
+            // Filtering customer pending or followups
+            const list = db.customers.filter(c => {
+                const b = db.batches.find(batch => batch.id === c.batchId);
+                // We show it if batch isn't completed or if it's open OR if it is old, but we will mark old ones
+                return c.status !== 'Completed (done)';
+            });
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 bg-white rounded-2xl border text-gray-400">
+                    <i data-lucide="check-circle-2" class="w-12 h-12 mx-auto mb-2 text-gray-300"></i>
+                    सध्या कोणतीही पेंडिंग कॉलिंग लिस्ट उपलब्ध नाही.
+                </div>`;
+                return;
+            }
+
+            list.forEach((c, index) => {
+                const b = db.batches.find(batch => batch.id === c.batchId);
+                const isBatchClosed = b ? b.status === 'Closed' : false;
+
+                let badgeColor = "bg-yellow-100 text-yellow-700";
+                let statusLabel = "पेंडिंग";
+                if (c.status === 'Follow Up / Busy') {
+                    badgeColor = "bg-orange-100 text-orange-700";
+                    statusLabel = "फॉलोअप";
+                }
+
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-3 relative">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="flex gap-1.5 items-center">
+                                    <span class="font-extrabold text-slate-800">${c.name}</span>
+                                    ${isBatchClosed ? '<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 rounded font-bold">⚠️ जुना पेंडिंग</span>' : ''}
+                                </div>
+                                <p class="text-xs text-gray-500">${c.service || 'CRM Lead'}</p>
+                            </div>
+                            <span class="${badgeColor} text-[11px] px-2.5 py-0.5 rounded-full font-bold uppercase">${statusLabel}</span>
+                        </div>
+
+                        <div class="flex justify-between items-center gap-2 pt-1 border-t border-dashed border-gray-100">
+                            <span class="text-xs text-slate-600 font-medium font-semibold"><i data-lucide="phone" class="inline w-3 h-3 text-slate-400 mr-1"></i>${c.mobile}</span>
+                            <div class="flex gap-2">
+                                <a href="tel:${c.mobile}" onclick="markCustomerCall(${db.customers.indexOf(c)})" class="bg-blue-600 text-white p-2 rounded-xl flex items-center justify-center hover:bg-blue-700"><i data-lucide="phone-call" class="w-4 h-4"></i></a>
+                                <button onclick="openWaModal(${db.customers.indexOf(c)})" class="bg-green-600 text-white p-2 rounded-xl flex items-center justify-center hover:bg-green-700"><i data-lucide="send" class="w-4 h-4"></i></button>
+                                <button onclick="openCallModal(${db.customers.indexOf(c)})" class="bg-amber-50 border border-amber-200 text-amber-600 px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1 hover:bg-amber-100">
+                                    अपडेट <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // BATCH OPERATIONS & RE-RENDER
+        function renderBatches() {
+            const container = document.getElementById("batchList");
+            container.innerHTML = "";
+
+            if (db.batches.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">कोणतीही बॅच अपलोड केलेली नाही.</p>`;
+                return;
+            }
+
+            db.batches.forEach((b, index) => {
+                const relatedCusts = db.customers.filter(c => c.batchId === b.id);
+                const pendingCount = relatedCusts.filter(c => c.status !== 'Completed (done)').length;
+
+                container.innerHTML += `
+                    <div class="flex flex-col bg-slate-50 p-3 rounded-xl border border-gray-100 gap-2">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-800">${b.name}</h4>
+                                <p class="text-[10px] text-gray-400">तारीख: ${b.addedAt} • एकूण: ${b.total} • प्रलंबित (Pending): ${pendingCount}</p>
+                            </div>
+                            <span class="${b.status === 'Closed' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'} text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">${b.status === 'Closed' ? 'CLOSED' : 'OPEN'}</span>
+                        </div>
+                        <div class="flex gap-2 justify-end">
+                            <button onclick="downloadReport('${b.id}')" class="text-blue-600 text-xs py-1 px-2.5 bg-blue-50 hover:bg-blue-100 rounded-lg font-semibold flex items-center gap-1"><i data-lucide="download" class="w-3 h-3"></i> रिपोर्ट</button>
+                            ${b.status !== 'Closed' ? `<button onclick="closeBatch('${b.id}')" class="text-green-600 text-xs py-1 px-2.5 bg-green-50 hover:bg-green-100 rounded-lg font-semibold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Batch Close</button>` : ''}
+                            <button onclick="deleteBatch('${b.id}')" class="text-rose-600 text-xs p-1 hover:bg-rose-50 rounded-lg flex items-center justify-center"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function downloadReport(batchId) {
+            const batch = db.batches.find(b => b.id === batchId);
+            const clients = db.customers.filter(c => c.batchId === batchId);
+            
+            // Generate report structure
+            const dataToExport = clients.map(c => ({
+                'Name': c.name,
+                'Mobile': c.mobile,
+                'Alternate': c.altMobile,
+                'Services': c.service,
+                'Final Status': c.status,
+                'Caller Notes': c.notes || '',
+                'Action Date': c.timestamp || ''
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dataToExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Report");
+            XLSX.writeFile(wb, `${batch.name.replace(".xlsx", "")}_REPORT.xlsx`);
+        }
+
+        function closeBatch(batchId) {
+            const batch = db.batches.find(b => b.id === batchId);
+            if (!batch) return;
+
+            // Generate report first on user screen
+            downloadReport(batchId);
+            
+            batch.status = 'Closed';
+            saveDB();
+            renderAll();
+            alert("बॅच यशस्वीपणे 'Closed / Calling Done' म्हणून सेव्ह करण्यात आली आणि एक्सेल डाऊनलोड झाली!");
+        }
+
+        function deleteBatch(batchId) {
+            if (confirm("तुम्हाला खात्री आहे का ही बॅच आणि त्यातील सर्व कॉलिंग डेटा डिलीट करायचा आहे?")) {
+                db.batches = db.batches.filter(b => b.id !== batchId);
+                db.customers = db.customers.filter(c => c.batchId !== batchId);
+                saveDB();
+                renderAll();
+            }
+        }
+
+        // CLEAR OPERATIONS
+        function confirmClearAll(section) {
+            let confMessage = section === 'calls' ? "सर्व कॉलिंग लिस्टचा डेटा पुसायचा आहे का?" : "सर्व अपलोड केलेल्या बॅचेसचा डेटा उडवायचा का?";
+            if (confirm(confMessage)) {
+                if (section === 'calls' || section === 'batches') {
+                    db.customers = [];
+                    db.batches = [];
+                }
+                saveDB();
+                renderAll();
+                alert("डेटा पुसला गेला!");
+            }
+        }
+
+        // RESET CRM COMPLETE
+        function fullResetApp() {
+            if (confirm("सावधान! हा पर्याय संपूर्ण ॲपचा डेटा आणि लिंक्स डिलीट करेल. तुम्हाला खात्री आहे का?")) {
+                localStorage.removeItem('acash_db');
+                db = { customers: [], batches: [], whatsappLinks: { dhan: '', ec: '', crypto: '' } };
+                document.getElementById('linkDhan').value = '';
+                document.getElementById('linkEC').value = '';
+                document.getElementById('linkCrypto').value = '';
+                renderAll();
+                alert("ॲप पूर्णपणे रीसेट झाले आहे!");
+            }
+        }
+
+        // CALL MODAL EVENTS
+        function openCallModal(custIndex) {
+            selectedCustomerIndex = custIndex;
+            const customer = db.customers[custIndex];
+            
+            document.getElementById("modalCustName").innerText = customer.name;
+            document.getElementById("customReasonBox").classList.add("hidden");
+            document.getElementById("customNotes").value = customer.notes || "";
+            selectedResponseText = '';
+
+            // reset selection highlight
+            document.querySelectorAll(".modal-btn").forEach(el => el.classList.remove("border-blue-500", "bg-blue-50"));
+
+            document.getElementById("callModal").classList.remove("hidden");
+            document.getElementById("callModal").classList.add("flex");
+            
+            // Trigger animation
+            setTimeout(() => {
+                document.getElementById("callModalContent").classList.remove("translate-y-full");
+            }, 100);
+        }
+
+        function closeModal() {
+            document.getElementById("callModalContent").classList.add("translate-y-full");
+            setTimeout(() => {
+                document.getElementById("callModal").classList.remove("flex");
+                document.getElementById("callModal").classList.add("hidden");
+            }, 250);
+        }
+
+        function selectResponse(response) {
+            // Un-highlight previous
+            document.querySelectorAll(".modal-btn").forEach(el => el.classList.remove("border-blue-500", "bg-blue-50"));
+            
+            // Highlight current
+            event.target.classList.add("border-blue-500", "bg-blue-50");
+
+            if (response === 'Custom') {
+                document.getElementById("customReasonBox").classList.remove("hidden");
+                selectedResponseText = "Custom";
+            } else {
+                document.getElementById("customReasonBox").classList.add("hidden");
+                selectedResponseText = response;
+            }
+        }
+
+        function submitCallStatus() {
+            if (selectedCustomerIndex === null) return;
+            let finalStatus = selectedResponseText;
+            let notes = document.getElementById("customNotes").value;
+
+            if (finalStatus === 'Custom') {
+                finalStatus = notes ? notes.slice(0,25) : "Custom Reason";
+            }
+            if (!finalStatus) {
+                alert("कृपया प्रतिसाद निवडा!");
+                return;
+            }
+
+            // Save details to DB
+            db.customers[selectedCustomerIndex].status = finalStatus;
+            db.customers[selectedCustomerIndex].notes = notes;
+            db.customers[selectedCustomerIndex].timestamp = new Date().toLocaleString('mr-IN');
+
+            saveDB();
+            closeModal();
+            renderAll();
+        }
+
+        // WhatsApp Link Trigger and Save
+        function openWaModal(custIndex) {
+            selectedCustomerIndex = custIndex;
+            const customer = db.customers[custIndex];
+            document.getElementById("waModalCustName").innerText = `ग्राहक: ${customer.name} (मोबाईल: ${customer.mobile})`;
+            
+            document.getElementById("waModal").classList.remove("hidden");
+            document.getElementById("waModal").classList.add("flex");
+        }
+
+        function closeWaModal() {
+            document.getElementById("waModal").classList.add("hidden");
+            document.getElementById("waModal").classList.remove("flex");
+        }
+
+        function sendLinkWA(type) {
+            if (selectedCustomerIndex === null) return;
+            const customer = db.customers[selectedCustomerIndex];
+            const targetLink = db.whatsappLinks[type];
+
+            if (!targetLink) {
+                alert("कृपया आधी टीम आणि सेटिंगमध्ये ही लिंक सेव्ह करा!");
+                return;
+            }
+
+            const mobileNum = customer.mobile.replace(/[^0-9]/g, "");
+            // Standard format validation
+            const validMobile = mobileNum.length === 10 ? '91' + mobileNum : mobileNum;
+            const msg = encodeURIComponent(`नमस्कार ${customer.name},\nतुमच्याशी फोनवर चर्चा केल्याप्रमाणे ही महत्वाची लिंक आहे:\n🔗 ${targetLink}\n\nधन्यवाद!\n- ACash CRM`);
+            
+            // Record timestamp action
+            db.customers[selectedCustomerIndex].notes += ` [WA ${type.toUpperCase()} पाठवले]`;
+            db.customers[selectedCustomerIndex].timestamp = new Date().toLocaleString('mr-IN');
+            saveDB();
+
+            // Open WhatsApp with text
+            window.open(`https://wa.me/${validMobile}?text=${msg}`, '_blank');
+            closeWaModal();
+            renderAll();
+        }
+
+        function saveWhatsAppLinks() {
+            db.whatsappLinks = {
+                dhan: document.getElementById('linkDhan').value,
+                ec: document.getElementById('linkEC').value,
+                crypto: document.getElementById('linkCrypto').value
+            };
+            saveDB();
+            alert("WhatsApp लिंक्स सुरक्षित सेव्ह झाल्या!");
+        }
+
+        function markCustomerCall(custIndex) {
+            // Note when caller tapped direct dial button
+            db.customers[custIndex].timestamp = new Date().toLocaleString('mr-IN');
+            db.customers[custIndex].notes += " [कॉल डायल केलेला]";
+            saveDB();
+            setTimeout(() => renderAll(), 500);
+        }
+    </script>
+</body>
+</html>
