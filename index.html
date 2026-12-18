@@ -1,1 +1,1294 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a192f" />
+  <title>ACash Market CRM</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy: #0a192f;
+      --navy-light: #132c52;
+      --gold: #e6b800;
+      --gold-soft: #fff8db;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      border: 2px solid var(--gold); color: var(--gold);
+      font-weight: 800; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; background: #0f2442;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; }
+    .badge-admin {
+      background: var(--gold); color: var(--navy);
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; margin-left: 4px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .sync-btn {
+      background: rgba(255,255,255,0.12); color: #4ade80;
+      border: 1px solid rgba(74,222,128,0.4); border-radius: 8px;
+      padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .sync-btn.off { color: #fde047; border-color: rgba(253,224,71,0.4); }
 
+    /* Container & Tabs */
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, #0a192f 0%, #173663 100%);
+      color: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(10,25,47,0.18);
+    }
+    .hero-tag {
+      display: inline-block; background: rgba(230,184,0,0.18); color: var(--gold);
+      border: 1px solid rgba(230,184,0,0.4); border-radius: 20px;
+      font-size: 11px; font-weight: 600; padding: 3px 10px; margin-bottom: 8px;
+    }
+    .hero h2 { margin: 0 0 6px 0; font-size: 20px; }
+    .hero p { margin: 0 0 14px 0; font-size: 12px; color: #cbd5e1; }
+    .hero-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-danger-soft { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+    /* Cards & Grid */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      border: 1px solid var(--border); border-left: 4px solid var(--navy);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .stat-card.orange { border-left-color: var(--orange); }
+    .stat-card.red { border-left-color: var(--red); }
+    .stat-card.green { border-left-color: var(--green); }
+    .stat-label { font-size: 12px; font-weight: 700; color: #334155; }
+    .stat-val { font-size: 28px; font-weight: 800; margin: 4px 0; color: var(--navy); }
+    .stat-card.orange .stat-val { color: var(--orange); }
+    .stat-card.red .stat-val { color: var(--red); }
+    .stat-card.green .stat-val { color: var(--green); }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .card-title { font-size: 15px; font-weight: 800; color: var(--navy); margin: 0; }
+    .card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0 0; }
+
+    /* Inputs */
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #cbd5e1; font-size: 14px; font-family: inherit;
+      background: #fff; color: var(--text);
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .mb-8 { margin-bottom: 8px; }
+    .mb-12 { margin-bottom: 12px; }
+
+    /* Pills */
+    .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .pill {
+      white-space: nowrap; border: 1px solid var(--border); background: #fff;
+      color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px;
+      font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    /* Lead Card */
+    .lead-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .lead-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .lead-name { font-size: 15px; font-weight: 800; color: var(--navy); }
+    .lead-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .lead-actions { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+    .status-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px; background: #e2e8f0; color: #334155;
+    }
+
+    /* Breakdown list */
+    .reason-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; background: #f8fafc; border-radius: 10px;
+      border: 1px solid var(--border); margin-bottom: 8px; font-size: 13px; font-weight: 600;
+    }
+    .reason-count {
+      background: #fff; border: 1px solid var(--border);
+      padding: 2px 10px; border-radius: 12px; font-weight: 800; color: var(--navy);
+    }
+
+    /* Progress Bar */
+    .progress-wrap { background: #e2e8f0; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress-bar { background: var(--green); height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      height: 68px; box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+    }
+    .nav-btn {
+      border: none; background: transparent; color: #64748b;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 10px; font-weight: 700; cursor: pointer; padding: 4px 2px;
+      pointer-events: auto;
+    }
+    .nav-btn .ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--navy); background: #f1f5f9; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 10000;
+      background: rgba(15,23,42,0.6); display: none;
+      align-items: flex-end; justify-content: center; padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 560px; max-height: 86vh;
+      overflow-y: auto; border-radius: 18px 18px 0 0; padding: 16px;
+    }
+    .wa-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      margin-bottom: 8px; cursor: pointer; background: #f8fafc;
+    }
+    .wa-item:hover { background: #eef2ff; }
+    .cat-tag {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+      background: var(--gold-soft); color: #854d0e; border: 1px solid #fde047;
+    }
+    .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      z-index: 20000; background: var(--navy); color: #fff;
+      padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">AC</div>
+      <div>
+        <div class="brand-title">ACash Market CRM <span class="badge-admin">ADMIN</span></div>
+        <div class="brand-sub" id="activeUserLabel">Akash Behele • Founder</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="sync-btn off" id="headerSyncBtn">☁ Sync: OFF</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toastMsg">Saved!</div>
+
+  <main class="container">
+    <!-- 1. DASHBOARD -->
+    <section class="tab-panel active" id="tab-dashboard">
+      <div class="hero">
+        <div class="hero-tag">Free Advance OI Data Access Campaign</div>
+        <h2>नमस्ते, Akash Behele!</h2>
+        <p>सभी Calling Team और आज की Uploaded Sheets का Live Report</p>
+        <div class="hero-btns">
+          <button type="button" class="btn btn-gold" id="btnGoCalling">📞 Calling शुरू करें</button>
+          <button type="button" class="btn btn-ghost" id="btnExportAllCSV">⬇ Excel/CSV रिपोर्ट</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">आज के Total Leads</div>
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-sub">Active Batch</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">कॉल बाकी (Pending)</div>
+          <div class="stat-val" id="statPending">0</div>
+          <div class="stat-sub">Not Called Yet</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">आज के Follow-ups</div>
+          <div class="stat-val" id="statFollowups">0</div>
+          <div class="stat-sub">Due / Overdue</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">OI Access Completed</div>
+          <div class="stat-val" id="statCompleted">0</div>
+          <div class="stat-sub">Process Done</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Call Reasons Breakdown</h3>
+            <p class="card-sub">किस कारण से कितने Leads Pending हैं</p>
+          </div>
+          <button type="button" class="btn btn-navy btn-sm" id="btnQuickAddReason">+ नया कारण</button>
+        </div>
+        <div id="dashboardReasonsList"></div>
+      </div>
+    </section>
+
+    <!-- 2. CALLING LIST -->
+    <section class="tab-panel" id="tab-calling">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">आज की Calling List (Active Batch)</h3>
+            <p class="card-sub" id="activeBatchLabel">Day-Wise Fresh Target</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <label class="btn btn-gold btn-sm" style="cursor:pointer;">
+            📤 Excel / CSV Upload
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-navy btn-sm" id="btnCloseDayBatch">📁 Close Day (History में Save)</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearActiveBatch">🗑️ Clear Batch</button>
+        </div>
+        <div class="form-row">
+          <select id="assignMemberOnUpload"></select>
+          <input type="text" id="callingSearch" placeholder="नाम, नंबर या शहर..." />
+        </div>
+        <div class="form-row">
+          <select id="callingMemberFilter"></select>
+          <select id="callingStatusFilter"></select>
+        </div>
+      </div>
+      <div id="callingListContainer"></div>
+    </section>
+
+    <!-- 3. FOLLOW-UP -->
+    <section class="tab-panel" id="tab-followup">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Follow-up Tracker (हमेशा सुरक्षित)</h3>
+            <p class="card-sub">Batch Close करने पर भी Follow-ups यहाँ सेव रहेंगे</p>
+          </div>
+        </div>
+        <div class="pills" id="followupFilterPills">
+          <button type="button" class="pill active" data-fu="overdue">कल के / Overdue</button>
+          <button type="button" class="pill" data-fu="today">आज के (Due Today)</button>
+          <button type="button" class="pill" data-fu="upcoming">आने वाले (Upcoming)</button>
+          <button type="button" class="pill" data-fu="all">सभी (All)</button>
+        </div>
+      </div>
+      <div id="followupListContainer"></div>
+    </section>
+
+    <!-- 4. HISTORY -->
+    <section class="tab-panel" id="tab-history">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Day-Wise History (पुराना डेटा)</h3>
+            <p class="card-sub">Close किए गए सभी पुराने दिनों के Batches</p>
+          </div>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnDeleteAllHistory">🗑️ Delete All</button>
+        </div>
+      </div>
+      <div id="historyListContainer"></div>
+    </section>
+
+    <!-- 5. WORK & TARGET (AUTO REPORT) -->
+    <section class="tab-panel" id="tab-work">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Admin Daily Targets</h3>
+            <p class="card-sub">हर Team Member को आज का Calling Target दें</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <select id="targetMemberSelect"></select>
+          <input type="number" id="targetValueInput" placeholder="Target (जैसे 50)" />
+        </div>
+        <button type="button" class="btn btn-navy btn-sm" id="btnSaveTarget">Target Save करें</button>
+        <div id="targetProgressList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Live Auto-Report (Automatic)</h3>
+            <p class="card-sub">कॉल करते ही रिपोर्ट अपने-आप तैयार होती है</p>
+          </div>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearAllReports">🗑️ Clear All</button>
+        </div>
+        <div class="form-row">
+          <input type="date" id="reportDateFilter" />
+          <button type="button" class="btn btn-green btn-sm" id="btnCopyWAReport">📲 Copy WhatsApp Report</button>
+        </div>
+        <div id="autoReportsContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Tomorrow's Auto-Scheduled Tasks</h3>
+            <p class="card-sub">No Answer, Link Sent, Closing → Reopen अपने-आप जुड़ते हैं</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <input type="text" id="manualTaskTitle" placeholder="Task (जैसे: Dhan Reopen Check)" />
+          <input type="date" id="manualTaskDate" />
+        </div>
+        <div class="form-row">
+          <select id="manualTaskMember"></select>
+          <button type="button" class="btn btn-gold btn-sm" id="btnAddManualTask">+ Task जोड़ें</button>
+        </div>
+        <div id="scheduledTasksContainer" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 6. SETTINGS & SYNC -->
+    <section class="tab-panel" id="tab-settings">
+      <!-- Google Sync -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Google Sheets Live Auto-Sync</h3>
+            <p class="card-sub">10+ Team Members के Mobile पर एक साथ Data Sync</p>
+          </div>
+        </div>
+        <div class="mb-8">
+          <input type="url" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button type="button" class="btn btn-navy btn-sm" id="btnSaveSyncUrl">URL Save</button>
+          <button type="button" class="btn btn-green btn-sm" id="btnSyncNow">⬆ Push Now</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnFetchNow">⬇ Fetch Now</button>
+          <button type="button" class="btn btn-gold btn-sm" id="btnToggleAutoSync">Auto-Sync: OFF</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCopyAppsScript">📋 Copy Apps Script Code</button>
+      </div>
+
+      <!-- Team Members -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Team Members (Add / Delete)</h3>
+            <p class="card-sub">स्टाफ जोड़ें या निकालें</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <input type="text" id="newMemberName" placeholder="नाम (जैसे: Pooja Mam)" />
+          <input type="text" id="newMemberPin" placeholder="4-digit PIN (जैसे: 2222)" maxlength="4" />
+        </div>
+        <button type="button" class="btn btn-navy btn-sm mb-12" id="btnAddMember">+ Team Member जोड़ें</button>
+        <div id="teamMembersList"></div>
+      </div>
+
+      <!-- WhatsApp Templates -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">WhatsApp Links & Demo Videos</h3>
+            <p class="card-sub">Broker Links, Demo Videos, Product Links जोड़ें</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <input type="text" id="waTitle" placeholder="Title (जैसे: Dhan New Account)" />
+          <select id="waCategory">
+            <option value="Broker Link">Broker Link</option>
+            <option value="Demo Video">Demo Video</option>
+            <option value="Product / Course">Product / Course</option>
+            <option value="Account Closing">Account Closing</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="mb-8"><input type="url" id="waLink" placeholder="Link (https://...)" /></div>
+        <div class="mb-8"><textarea id="waMessage" placeholder="Message (लिंक अपने-आप नीचे जुड़ जाएगा)"></textarea></div>
+        <button type="button" class="btn btn-green btn-sm mb-12" id="btnAddWaTemplate">+ WhatsApp Link Save करें</button>
+        <div id="waTemplatesSettingsList"></div>
+      </div>
+
+      <!-- Call Reasons -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Call Reasons (Add / Delete)</h3>
+            <p class="card-sub">कॉलिंग के कारण कस्टमाइज़ करें</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <input type="text" id="newReasonInput" placeholder="नया कारण लिखें..." />
+          <button type="button" class="btn btn-navy btn-sm" id="btnAddReason">+ कारण जोड़ें</button>
+        </div>
+        <div id="callReasonsSettingsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- WhatsApp Quick Send Modal -->
+  <div class="modal-backdrop" id="waModal">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">WhatsApp भेजें</h3>
+          <p class="card-sub" id="waModalLeadInfo"></p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCloseWaModal">✕ बंद करें</button>
+      </div>
+      <div class="pills" id="waModalCatPills">
+        <button type="button" class="pill active" data-wacat="All">All</button>
+        <button type="button" class="pill" data-wacat="Broker Link">Broker</button>
+        <button type="button" class="pill" data-wacat="Demo Video">Demo Video</button>
+        <button type="button" class="pill" data-wacat="Product / Course">Product</button>
+        <button type="button" class="pill" data-wacat="Account Closing">Closing</button>
+      </div>
+      <div id="waModalList"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button type="button" class="nav-btn active" data-tab="dashboard"><span class="ico">📊</span>Dashboard</button>
+    <button type="button" class="nav-btn" data-tab="calling"><span class="ico">📞</span>Calling</button>
+    <button type="button" class="nav-btn" data-tab="followup"><span class="ico">📅</span>Follow-up</button>
+    <button type="button" class="nav-btn" data-tab="history"><span class="ico">🗂️</span>History</button>
+    <button type="button" class="nav-btn" data-tab="work"><span class="ico">🎯</span>Work</button>
+    <button type="button" class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Settings</button>
+  </nav>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "acash_crm_v5_data";
+
+      function todayISO() {
+        const d = new Date();
+        return d.toISOString().split("T")[0];
+      }
+      function tomorrowISO() {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        return d.toISOString().split("T")[0];
+      }
+      function uid() {
+        return "id_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      }
+
+      const defaultState = {
+        activeLeads: [],
+        followups: [],
+        history: [],
+        autoReports: {}, // key: date__memberName
+        scheduledTasks: [],
+        targets: { "Akash Behele": 50, "Mohini Mam": 50, "Pooja Mam": 50 },
+        team: [
+          { id: "t1", name: "Akash Behele", role: "Admin", pin: "1111" },
+          { id: "t2", name: "Mohini Mam", role: "Calling", pin: "2222" },
+          { id: "t3", name: "Pooja Mam", role: "Calling", pin: "3333" }
+        ],
+        reasons: [
+          "Not Called Yet",
+          "No Answer",
+          "Switch Off",
+          "Account Not Opened",
+          "Account Opened - First Trade Pending",
+          "Call Back Requested",
+          "Link Sent",
+          "Account Closing Request",
+          "OI Access Completed"
+        ],
+        waTemplates: [
+          { id: "w1", title: "Dhan New Account Link", category: "Broker Link", link: "https://invite.dhan.co/", message: "नमस्ते! Free Advance OI Data Access के लिए अपना Dhan अकाउंट यहाँ से ओपन करें:" },
+          { id: "w2", title: "Dhan Account Closing Guide", category: "Account Closing", link: "https://dhan.co/", message: "आपका Dhan अकाउंट क्लोज करने के लिए कृपया यह लिंक देखें। क्लोज होने के बाद हमें बताएं:" },
+          { id: "w3", title: "Advance OI Data Demo Video", category: "Demo Video", link: "https://youtube.com/", message: "Advance OI Data कैसे काम करता है, यह Demo Video ज़रूर देखें:" },
+          { id: "w4", title: "ACash Course / Product Info", category: "Product / Course", link: "https://acashmarket.com/", message: "ACash Market Education Academy के कोर्स की पूरी जानकारी यहाँ देखें:" }
+        ],
+        syncUrl: "",
+        autoSync: false
+      };
+
+      let state = loadState();
+      let currentFuFilter = "overdue";
+      let currentWaLead = null;
+      let currentWaCat = "All";
+      let syncTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function saveState(skipPush) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        if (!skipPush && state.autoSync && state.syncUrl) {
+          pushToCloud(true);
+        }
+      }
+
+      function toast(msg) {
+        const el = document.getElementById("toastMsg");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Navigation
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        const panel = document.getElementById("tab-" + tabName);
+        if (panel) panel.classList.add("active");
+        const btn = document.querySelector('.nav-btn[data-tab="' + tabName + '"]');
+        if (btn) btn.classList.add("active");
+        renderAll();
+      }
+
+      document.getElementById("bottomNav").addEventListener("click", function (e) {
+        const btn = e.target.closest(".nav-btn");
+        if (!btn) return;
+        switchTab(btn.getAttribute("data-tab"));
+      });
+
+      document.getElementById("btnGoCalling").addEventListener("click", () => switchTab("calling"));
+      document.getElementById("btnQuickAddReason").addEventListener("click", () => switchTab("settings"));
+
+      // Auto-Report & Auto-Schedule Logic
+      function recordAutoReport(member, oldStatus, newStatus) {
+        const date = todayISO();
+        const key = date + "__" + member;
+        if (!state.autoReports[key]) {
+          state.autoReports[key] = {
+            key, date, member,
+            totalCalls: 0, noAnswer: 0, linkSent: 0, closingReq: 0, completed: 0, other: 0
+          };
+        }
+        const rep = state.autoReports[key];
+        if (newStatus !== "Not Called Yet" && oldStatus === "Not Called Yet") {
+          rep.totalCalls += 1;
+        }
+        if (newStatus === "No Answer" || newStatus === "Switch Off") rep.noAnswer += 1;
+        else if (newStatus === "Link Sent") rep.linkSent += 1;
+        else if (newStatus === "Account Closing Request") rep.closingReq += 1;
+        else if (newStatus === "OI Access Completed") rep.completed += 1;
+        else if (newStatus !== "Not Called Yet") rep.other += 1;
+      }
+
+      function maybeAutoSchedule(lead, newStatus) {
+        const autoReasons = ["No Answer", "Switch Off", "Call Back Requested", "Link Sent", "Account Closing Request"];
+        if (!autoReasons.includes(newStatus)) return;
+        const exists = state.scheduledTasks.some(t => t.leadId === lead.id && t.title.includes(newStatus));
+        if (exists) return;
+        let label = newStatus;
+        if (newStatus === "Account Closing Request") label = "Account Closing → Reopen Follow-up";
+        else if (newStatus === "Link Sent") label = "Link Sent → Check Account Status";
+        else if (newStatus === "No Answer" || newStatus === "Switch Off") label = newStatus + " → Re-Call";
+        state.scheduledTasks.unshift({
+          id: uid(),
+          leadId: lead.id,
+          leadName: lead.name,
+          phone: lead.phone,
+          member: lead.assignedTo || "Akash Behele",
+          title: label + " (" + lead.name + ")",
+          date: tomorrowISO(),
+          done: false
+        });
+      }
+
+      function syncFollowupRecord(lead) {
+        if (!lead.followUpDate) return;
+        const idx = state.followups.findIndex(f => f.id === lead.id);
+        const copy = Object.assign({}, lead);
+        if (idx >= 0) state.followups[idx] = copy;
+        else state.followups.unshift(copy);
+      }
+
+      // Render Functions
+      function renderAll() {
+        renderDropdowns();
+        renderDashboard();
+        renderCalling();
+        renderFollowups();
+        renderHistory();
+        renderWork();
+        renderSettings();
+        updateSyncBadge();
+      }
+
+      function renderDropdowns() {
+        const memberOpts = state.team.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join("");
+        const uploadSel = document.getElementById("assignMemberOnUpload");
+        if (uploadSel) {
+          const prev = uploadSel.value;
+          uploadSel.innerHTML = `<option value="AUTO_SPLIT">⚡ Auto-Split Equally</option>` + memberOpts;
+          if (prev) uploadSel.value = prev;
+        }
+        const filterMem = document.getElementById("callingMemberFilter");
+        if (filterMem) {
+          const prev = filterMem.value || "ALL";
+          filterMem.innerHTML = `<option value="ALL">सभी Team (All)</option>` + memberOpts;
+          filterMem.value = prev;
+        }
+        const filterStat = document.getElementById("callingStatusFilter");
+        if (filterStat) {
+          const prev = filterStat.value || "ALL";
+          filterStat.innerHTML = `<option value="ALL">सभी Status (All)</option>` + state.reasons.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+          filterStat.value = prev;
+        }
+        const tMem = document.getElementById("targetMemberSelect");
+        if (tMem) tMem.innerHTML = memberOpts;
+        const mMem = document.getElementById("manualTaskMember");
+        if (mMem) mMem.innerHTML = memberOpts;
+      }
+
+      function renderDashboard() {
+        const total = state.activeLeads.length;
+        const pending = state.activeLeads.filter(l => l.status === "Not Called Yet").length;
+        const completed = state.activeLeads.filter(l => l.status === "OI Access Completed").length;
+        const today = todayISO();
+        const dueFu = state.followups.filter(f => f.followUpDate && f.followUpDate <= today).length;
+
+        document.getElementById("statTotal").textContent = total;
+        document.getElementById("statPending").textContent = pending;
+        document.getElementById("statFollowups").textContent = dueFu;
+        document.getElementById("statCompleted").textContent = completed;
+
+        const counts = {};
+        state.reasons.forEach(r => counts[r] = 0);
+        state.activeLeads.forEach(l => { counts[l.status] = (counts[l.status] || 0) + 1; });
+
+        document.getElementById("dashboardReasonsList").innerHTML = state.reasons.map(r => `
+          <div class="reason-row">
+            <span>• ${escapeHtml(r)}</span>
+            <span class="reason-count">${counts[r] || 0}</span>
+          </div>
+        `).join("");
+      }
+
+      function renderCalling() {
+        const q = (document.getElementById("callingSearch").value || "").toLowerCase();
+        const mem = document.getElementById("callingMemberFilter").value || "ALL";
+        const stat = document.getElementById("callingStatusFilter").value || "ALL";
+
+        const filtered = state.activeLeads.filter(l => {
+          if (mem !== "ALL" && l.assignedTo !== mem) return false;
+          if (stat !== "ALL" && l.status !== stat) return false;
+          if (q && !(String(l.name).toLowerCase().includes(q) || String(l.phone).includes(q) || String(l.city || "").toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        document.getElementById("activeBatchLabel").textContent = `Active Leads: ${state.activeLeads.length} | Showing: ${filtered.length}`;
+        const wrap = document.getElementById("callingListContainer");
+        if (!filtered.length) {
+          wrap.innerHTML = `<div class="card empty">कोई Leads नहीं मिले। ऊपर से <b>Excel / CSV Upload</b> करें।</div>`;
+          return;
+        }
+        wrap.innerHTML = filtered.map(l => leadCardHtml(l, "active")).join("");
+        bindLeadCardEvents(wrap, "active");
+      }
+
+      function leadCardHtml(l, source) {
+        const reasonOpts = state.reasons.map(r => `<option value="${escapeHtml(r)}" ${l.status === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("");
+        return `
+          <div class="lead-card" data-id="${escapeHtml(l.id)}">
+            <div class="lead-top">
+              <div>
+                <div class="lead-name">${escapeHtml(l.name || "No Name")}</div>
+                <div class="lead-meta">📱 ${escapeHtml(l.phone)} ${l.city ? "• " + escapeHtml(l.city) : ""} • 👤 ${escapeHtml(l.assignedTo || "Admin")}</div>
+              </div>
+              <button type="button" class="btn btn-danger-soft btn-sm act-del">🗑️</button>
+            </div>
+            <div class="lead-actions">
+              <a class="btn btn-navy btn-sm" href="tel:${escapeHtml(l.phone)}" style="text-decoration:none;">📞 Call</a>
+              <button type="button" class="btn btn-green btn-sm act-wa">💬 WhatsApp</button>
+              <span class="status-badge">${escapeHtml(l.status)}</span>
+            </div>
+            <div class="form-row">
+              <select class="act-status">${reasonOpts}</select>
+              <input type="date" class="act-fu-date" value="${escapeHtml(l.followUpDate || "")}" />
+            </div>
+            <input type="text" class="act-note" placeholder="Note लिखें..." value="${escapeHtml(l.note || "")}" />
+          </div>
+        `;
+      }
+
+      function bindLeadCardEvents(container, source) {
+        container.querySelectorAll(".lead-card").forEach(card => {
+          const id = card.getAttribute("data-id");
+          const list = source === "active" ? state.activeLeads : state.followups;
+          const lead = list.find(x => x.id === id);
+          if (!lead) return;
+
+          card.querySelector(".act-del").addEventListener("click", () => {
+            if (!confirm("यह Lead Delete करें?")) return;
+            if (source === "active") state.activeLeads = state.activeLeads.filter(x => x.id !== id);
+            else state.followups = state.followups.filter(x => x.id !== id);
+            saveState(); renderAll(); toast("Lead deleted");
+          });
+
+          card.querySelector(".act-wa").addEventListener("click", () => openWaModal(lead));
+
+          card.querySelector(".act-status").addEventListener("change", (e) => {
+            const oldS = lead.status;
+            const newS = e.target.value;
+            lead.status = newS;
+            recordAutoReport(lead.assignedTo || "Akash Behele", oldS, newS);
+            maybeAutoSchedule(lead, newS);
+            if (source === "followup") {
+              const a = state.activeLeads.find(x => x.id === id);
+              if (a) a.status = newS;
+            }
+            saveState(); renderAll(); toast("Status updated + Auto-Report updated");
+          });
+
+          card.querySelector(".act-fu-date").addEventListener("change", (e) => {
+            lead.followUpDate = e.target.value;
+            syncFollowupRecord(lead);
+            saveState(); renderDashboard(); toast("Follow-up date saved");
+          });
+
+          card.querySelector(".act-note").addEventListener("change", (e) => {
+            lead.note = e.target.value;
+            syncFollowupRecord(lead);
+            saveState(); toast("Note saved");
+          });
+        });
+      }
+
+      function renderFollowups() {
+        const today = todayISO();
+        let list = state.followups.slice();
+        if (currentFuFilter === "overdue") list = list.filter(f => f.followUpDate && f.followUpDate < today);
+        else if (currentFuFilter === "today") list = list.filter(f => f.followUpDate === today);
+        else if (currentFuFilter === "upcoming") list = list.filter(f => f.followUpDate && f.followUpDate > today);
+
+        const wrap = document.getElementById("followupListContainer");
+        if (!list.length) {
+          wrap.innerHTML = `<div class="card empty">इस फ़िल्टर में कोई Follow-up नहीं है।</div>`;
+          return;
+        }
+        wrap.innerHTML = list.map(l => leadCardHtml(l, "followup")).join("");
+        bindLeadCardEvents(wrap, "followup");
+      }
+
+      document.getElementById("followupFilterPills").addEventListener("click", (e) => {
+        const p = e.target.closest(".pill");
+        if (!p) return;
+        document.querySelectorAll("#followupFilterPills .pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        currentFuFilter = p.getAttribute("data-fu");
+        renderFollowups();
+      });
+
+      function renderHistory() {
+        const wrap = document.getElementById("historyListContainer");
+        if (!state.history.length) {
+          wrap.innerHTML = `<div class="card empty">अभी कोई पुराना Batch History में Save नहीं है।</div>`;
+          return;
+        }
+        wrap.innerHTML = state.history.map(h => `
+          <div class="card" data-hid="${escapeHtml(h.id)}">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📅 ${escapeHtml(h.date)} (${h.leads.length} Leads)</h3>
+                <p class="card-sub">Saved at ${escapeHtml(h.closedAt || "")}</p>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm act-h-csv">⬇ CSV</button>
+                <button type="button" class="btn btn-danger-soft btn-sm act-h-del">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+        wrap.querySelectorAll(".card").forEach(c => {
+          const hid = c.getAttribute("data-hid");
+          const h = state.history.find(x => x.id === hid);
+          if (!h) return;
+          c.querySelector(".act-h-del").addEventListener("click", () => {
+            if (!confirm(h.date + " का पूरा Batch Delete करें?")) return;
+            state.history = state.history.filter(x => x.id !== hid);
+            saveState(); renderHistory(); toast("History batch deleted");
+          });
+          c.querySelector(".act-h-csv").addEventListener("click", () => exportLeadsCSV(h.leads, "ACash_History_" + h.date + ".csv"));
+        });
+      }
+
+      function renderWork() {
+        const today = todayISO();
+        const rf = document.getElementById("reportDateFilter");
+        if (!rf.value) rf.value = today;
+
+        // Target progress
+        document.getElementById("targetProgressList").innerHTML = state.team.map(m => {
+          const target = Number(state.targets[m.name] || 50);
+          const rep = state.autoReports[today + "__" + m.name];
+          const done = rep ? rep.totalCalls : 0;
+          const pct = Math.min(100, Math.round((done / Math.max(1, target)) * 100));
+          return `
+            <div class="mb-8">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+                <span>${escapeHtml(m.name)}</span>
+                <span>${done} / ${target} (${pct}%)</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join("");
+
+        // Auto reports
+        const selDate = rf.value;
+        const reps = Object.values(state.autoReports).filter(r => r.date === selDate);
+        const repWrap = document.getElementById("autoReportsContainer");
+        if (!reps.length) {
+          repWrap.innerHTML = `<div class="empty">${escapeHtml(selDate)} के लिए अभी कोई Auto-Report नहीं बना है।</div>`;
+        } else {
+          repWrap.innerHTML = reps.map(r => `
+            <div class="lead-card" data-rkey="${escapeHtml(r.key)}">
+              <div class="lead-top">
+                <div>
+                  <div class="lead-name">${escapeHtml(r.member)} (${escapeHtml(r.date)})</div>
+                  <div class="lead-meta">Calls: <b>${r.totalCalls}</b> • No Ans: <b>${r.noAnswer}</b> • Link Sent: <b>${r.linkSent}</b> • Closing: <b>${r.closingReq}</b> • Done: <b>${r.completed}</b></div>
+                </div>
+                <button type="button" class="btn btn-danger-soft btn-sm act-del-rep">🗑️</button>
+              </div>
+            </div>
+          `).join("");
+          repWrap.querySelectorAll(".act-del-rep").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const key = btn.closest(".lead-card").getAttribute("data-rkey");
+              if (!confirm("यह Report Delete करें?")) return;
+              delete state.autoReports[key];
+              saveState(); renderWork(); toast("Report deleted");
+            });
+          });
+        }
+
+        // Scheduled tasks
+        const tWrap = document.getElementById("scheduledTasksContainer");
+        if (!state.scheduledTasks.length) {
+          tWrap.innerHTML = `<div class="empty">कोई Scheduled Task नहीं है।</div>`;
+        } else {
+          tWrap.innerHTML = state.scheduledTasks.map(t => `
+            <div class="reason-row" data-tid="${escapeHtml(t.id)}">
+              <label style="display:flex; align-items:center; gap:8px; flex:1; cursor:pointer;">
+                <input type="checkbox" class="act-task-done" ${t.done ? "checked" : ""} style="width:auto;" />
+                <span style="${t.done ? "text-decoration:line-through; color:#94a3b8;" : ""}">
+                  ${escapeHtml(t.title)}<br><small style="color:#64748b;">📅 ${escapeHtml(t.date)} • 👤 ${escapeHtml(t.member)}</small>
+                </span>
+              </label>
+              <button type="button" class="btn btn-danger-soft btn-sm act-del-task">🗑️</button>
+            </div>
+          `).join("");
+          tWrap.querySelectorAll(".reason-row").forEach(row => {
+            const tid = row.getAttribute("data-tid");
+            const task = state.scheduledTasks.find(x => x.id === tid);
+            if (!task) return;
+            row.querySelector(".act-task-done").addEventListener("change", (e) => {
+              task.done = e.target.checked; saveState(); renderWork();
+            });
+            row.querySelector(".act-del-task").addEventListener("click", () => {
+              if (!confirm("Task Delete करें?")) return;
+              state.scheduledTasks = state.scheduledTasks.filter(x => x.id !== tid);
+              saveState(); renderWork(); toast("Task deleted");
+            });
+          });
+        }
+      }
+
+      function renderSettings() {
+        document.getElementById("syncUrlInput").value = state.syncUrl || "";
+
+        // Team list
+        document.getElementById("teamMembersList").innerHTML = state.team.map(m => `
+          <div class="reason-row">
+            <span>👤 ${escapeHtml(m.name)} (${escapeHtml(m.role)}) • PIN: ${escapeHtml(m.pin)}</span>
+            ${m.role !== "Admin" ? `<button type="button" class="btn btn-danger-soft btn-sm act-del-mem" data-mid="${escapeHtml(m.id)}">🗑️</button>` : `<span class="badge-admin">ADMIN</span>`}
+          </div>
+        `).join("");
+        document.querySelectorAll(".act-del-mem").forEach(b => {
+          b.addEventListener("click", () => {
+            if (!confirm("Team Member Delete करें?")) return;
+            const mid = b.getAttribute("data-mid");
+            state.team = state.team.filter(x => x.id !== mid);
+            saveState(); renderAll(); toast("Member deleted");
+          });
+        });
+
+        // WhatsApp templates
+        document.getElementById("waTemplatesSettingsList").innerHTML = state.waTemplates.map(w => `
+          <div class="lead-card">
+            <div class="lead-top">
+              <div>
+                <div class="lead-name">${escapeHtml(w.title)} <span class="cat-tag">${escapeHtml(w.category)}</span></div>
+                <div class="lead-meta">${escapeHtml(w.link)}</div>
+              </div>
+              <button type="button" class="btn btn-danger-soft btn-sm act-del-wa" data-wid="${escapeHtml(w.id)}">🗑️</button>
+            </div>
+          </div>
+        `).join("");
+        document.querySelectorAll(".act-del-wa").forEach(b => {
+          b.addEventListener("click", () => {
+            if (!confirm("WhatsApp Link Delete करें?")) return;
+            state.waTemplates = state.waTemplates.filter(x => x.id !== b.getAttribute("data-wid"));
+            saveState(); renderSettings(); toast("Link deleted");
+          });
+        });
+
+        // Reasons
+        document.getElementById("callReasonsSettingsList").innerHTML = state.reasons.map((r, i) => `
+          <div class="reason-row">
+            <span>${escapeHtml(r)}</span>
+            ${r !== "Not Called Yet" ? `<button type="button" class="btn btn-danger-soft btn-sm act-del-reason" data-ridx="${i}">🗑️</button>` : `<small>Default</small>`}
+          </div>
+        `).join("");
+        document.querySelectorAll(".act-del-reason").forEach(b => {
+          b.addEventListener("click", () => {
+            if (!confirm("यह Call Reason Delete करें?")) return;
+            const idx = Number(b.getAttribute("data-ridx"));
+            state.reasons.splice(idx, 1);
+            saveState(); renderAll(); toast("Reason deleted");
+          });
+        });
+      }
+
+      // WhatsApp Modal
+      function openWaModal(lead) {
+        currentWaLead = lead;
+        document.getElementById("waModalLeadInfo").textContent = `${lead.name} (${lead.phone})`;
+        renderWaModalList();
+        document.getElementById("waModal").classList.add("open");
+      }
+
+      function renderWaModalList() {
+        const list = currentWaCat === "All" ? state.waTemplates : state.waTemplates.filter(w => w.category === currentWaCat);
+        const wrap = document.getElementById("waModalList");
+        if (!list.length) {
+          wrap.innerHTML = `<div class="empty">इस Category में कोई WhatsApp Link नहीं है। Settings से जोड़ें।</div>`;
+          return;
+        }
+        wrap.innerHTML = list.map(w => `
+          <div class="wa-item" data-wid="${escapeHtml(w.id)}">
+            <div style="font-weight:800; color:var(--navy);">${escapeHtml(w.title)} <span class="cat-tag">${escapeHtml(w.category)}</span></div>
+            <div style="font-size:12px; color:#475569; margin-top:4px;">${escapeHtml(w.message)} ${escapeHtml(w.link)}</div>
+          </div>
+        `).join("");
+        wrap.querySelectorAll(".wa-item").forEach(el => {
+          el.addEventListener("click", () => {
+            const w = state.waTemplates.find(x => x.id === el.getAttribute("data-wid"));
+            if (!w || !currentWaLead) return;
+            let phone = String(currentWaLead.phone || "").replace(/\D/g, "");
+            if (phone.length === 10) phone = "91" + phone;
+            const text = encodeURIComponent((w.message || "") + "\n" + (w.link || ""));
+            window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+            document.getElementById("waModal").classList.remove("open");
+          });
+        });
+      }
+
+      document.getElementById("btnCloseWaModal").addEventListener("click", () => document.getElementById("waModal").classList.remove("open"));
+      document.getElementById("waModalCatPills").addEventListener("click", (e) => {
+        const p = e.target.closest(".pill");
+        if (!p) return;
+        document.querySelectorAll("#waModalCatPills .pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        currentWaCat = p.getAttribute("data-wacat");
+        renderWaModalList();
+      });
+
+      // Events: Upload Excel / CSV
+      document.getElementById("excelFileInput").addEventListener("change", function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const wb = XLSX.read(data, { type: "array" });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+            const assign = document.getElementById("assignMemberOnUpload").value;
+            let added = 0;
+            rows.forEach((row, i) => {
+              const name = row["Full Name"] || row["Name"] || row["name"] || row["Customer Name"] || Object.values(row)[0] || "Lead " + (i + 1);
+              const phone = row["Mobile / WhatsApp Number"] || row["Mobile"] || row["Phone"] || row["phone"] || row["Number"] || Object.values(row)[1] || "";
+              const city = row["City"] || row["city"] || "";
+              if (!phone) return;
+              const member = assign === "AUTO_SPLIT" ? state.team[i % state.team.length].name : assign;
+              state.activeLeads.push({
+                id: uid(), name: String(name), phone: String(phone), city: String(city),
+                assignedTo: member, status: "Not Called Yet", followUpDate: "", note: ""
+              });
+              added++;
+            });
+            saveState(); renderAll(); toast(added + " Leads uploaded!");
+          } catch (err) {
+            alert("File पढ़ने में समस्या आई: " + err.message);
+          }
+          e.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // Close Day Batch -> History
+      document.getElementById("btnCloseDayBatch").addEventListener("click", () => {
+        if (!state.activeLeads.length) return alert("Active Calling List खाली है।");
+        if (!confirm("आज का Batch History में Save करके Calling List खाली करें? (Follow-ups सुरक्षित रहेंगे)")) return;
+        state.history.unshift({
+          id: uid(),
+          date: todayISO(),
+          closedAt: new Date().toLocaleTimeString(),
+          leads: state.activeLeads.slice()
+        });
+        state.activeLeads = [];
+        saveState(); renderAll(); toast("Batch moved to History!");
+      });
+
+      document.getElementById("btnClearActiveBatch").addEventListener("click", () => {
+        if (!state.activeLeads.length) return;
+        if (!confirm("Active Calling List को बिना Save किए Delete करें?")) return;
+        state.activeLeads = [];
+        saveState(); renderAll(); toast("Active batch cleared");
+      });
+
+      document.getElementById("btnDeleteAllHistory").addEventListener("click", () => {
+        if (!state.history.length) return;
+        if (!confirm("सभी पुराने History Batches Delete करें?")) return;
+        state.history = [];
+        saveState(); renderHistory(); toast("All history deleted");
+      });
+
+      // Search & Filters
+      document.getElementById("callingSearch").addEventListener("input", renderCalling);
+      document.getElementById("callingMemberFilter").addEventListener("change", renderCalling);
+      document.getElementById("callingStatusFilter").addEventListener("change", renderCalling);
+      document.getElementById("reportDateFilter").addEventListener("change", renderWork);
+
+      // Targets & Work
+      document.getElementById("btnSaveTarget").addEventListener("click", () => {
+        const mem = document.getElementById("targetMemberSelect").value;
+        const val = Number(document.getElementById("targetValueInput").value || 0);
+        if (!val) return alert("Target number डालें");
+        state.targets[mem] = val;
+        saveState(); renderWork(); toast("Target saved");
+      });
+
+      document.getElementById("btnClearAllReports").addEventListener("click", () => {
+        if (!confirm("सभी Auto-Reports Delete करें?")) return;
+        state.autoReports = {};
+        saveState(); renderWork(); toast("All reports cleared");
+      });
+
+      document.getElementById("btnCopyWAReport").addEventListener("click", () => {
+        const d = document.getElementById("reportDateFilter").value || todayISO();
+        const reps = Object.values(state.autoReports).filter(r => r.date === d);
+        if (!reps.length) return alert("कोई रिपोर्ट नहीं मिली।");
+        const txt = `ACash Market CRM - Daily Report (${d})\n\n` + reps.map(r =>
+          `👤 ${r.member}\n• Calls: ${r.totalCalls}\n• No Answer: ${r.noAnswer}\n• Link Sent: ${r.linkSent}\n• Closing Req: ${r.closingReq}\n• Completed: ${r.completed}`
+        ).join("\n\n");
+        navigator.clipboard.writeText(txt).then(() => toast("Report copied for WhatsApp!")).catch(() => prompt("Copy Report:", txt));
+      });
+
+      document.getElementById("btnAddManualTask").addEventListener("click", () => {
+        const title = document.getElementById("manualTaskTitle").value.trim();
+        const date = document.getElementById("manualTaskDate").value || tomorrowISO();
+        const member = document.getElementById("manualTaskMember").value;
+        if (!title) return alert("Task लिखें");
+        state.scheduledTasks.unshift({ id: uid(), title, date, member, done: false });
+        document.getElementById("manualTaskTitle").value = "";
+        saveState(); renderWork(); toast("Task scheduled");
+      });
+
+      // Settings CRUD
+      document.getElementById("btnAddMember").addEventListener("click", () => {
+        const name = document.getElementById("newMemberName").value.trim();
+        const pin = document.getElementById("newMemberPin").value.trim() || "0000";
+        if (!name) return alert("नाम लिखें");
+        state.team.push({ id: uid(), name, role: "Calling", pin });
+        document.getElementById("newMemberName").value = "";
+        document.getElementById("newMemberPin").value = "";
+        saveState(); renderAll(); toast("Team member added");
+      });
+
+      document.getElementById("btnAddWaTemplate").addEventListener("click", () => {
+        const title = document.getElementById("waTitle").value.trim();
+        const category = document.getElementById("waCategory").value;
+        const link = document.getElementById("waLink").value.trim();
+        const message = document.getElementById("waMessage").value.trim();
+        if (!title) return alert("Title लिखें");
+        state.waTemplates.unshift({ id: uid(), title, category, link, message });
+        document.getElementById("waTitle").value = "";
+        document.getElementById("waLink").value = "";
+        document.getElementById("waMessage").value = "";
+        saveState(); renderSettings(); toast("WhatsApp link saved");
+      });
+
+      document.getElementById("btnAddReason").addEventListener("click", () => {
+        const r = document.getElementById("newReasonInput").value.trim();
+        if (!r) return alert("कारण लिखें");
+        if (!state.reasons.includes(r)) state.reasons.push(r);
+        document.getElementById("newReasonInput").value = "";
+        saveState(); renderAll(); toast("Reason added");
+      });
+
+      // Export CSV
+      function exportLeadsCSV(leads, filename) {
+        const headers = ["Name", "Phone", "City", "AssignedTo", "Status", "FollowUpDate", "Note"];
+        const csv = [headers.join(",")].concat(leads.map(l =>
+          headers.map(h => `"${String(l[{ Name: "name", Phone: "phone", City: "city", AssignedTo: "assignedTo", Status: "status", FollowUpDate: "followUpDate", Note: "note" }[h]] || "").replace(/"/g, '""')}"`).join(",")
+        )).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      }
+      document.getElementById("btnExportAllCSV").addEventListener("click", () => exportLeadsCSV(state.activeLeads, "ACash_Active_Leads.csv"));
+
+      // Google Sheets Sync
+      function updateSyncBadge() {
+        const btn = document.getElementById("headerSyncBtn");
+        const tgl = document.getElementById("btnToggleAutoSync");
+        if (state.autoSync && state.syncUrl) {
+          btn.textContent = "☁ Sync: ON";
+          btn.classList.remove("off");
+          if (tgl) tgl.textContent = "Auto-Sync: ON";
+        } else {
+          btn.textContent = "☁ Sync: OFF";
+          btn.classList.add("off");
+          if (tgl) tgl.textContent = "Auto-Sync: OFF";
+        }
+      }
+
+      async function pushToCloud(silent) {
+        if (!state.syncUrl) return !silent && alert("पहले Google Apps Script URL Save करें");
+        try {
+          await fetch(state.syncUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "save", data: state })
+          });
+          if (!silent) toast("Data pushed to Google Sheet!");
+        } catch (e) {
+          if (!silent) alert("Sync Error: " + e.message);
+        }
+      }
+
+      async function fetchFromCloud(silent) {
+        if (!state.syncUrl) return !silent && alert("पहले Google Apps Script URL Save करें");
+        try {
+          const res = await fetch(state.syncUrl + "?action=load");
+          const json = await res.json();
+          if (json && json.data) {
+            state = Object.assign(JSON.parse(JSON.stringify(defaultState)), json.data);
+            saveState(true); renderAll();
+            if (!silent) toast("Latest Data Fetched!");
+          }
+        } catch (e) {
+          if (!silent) alert("Fetch Error: " + e.message);
+        }
+      }
+
+      document.getElementById("btnSaveSyncUrl").addEventListener("click", () => {
+        state.syncUrl = document.getElementById("syncUrlInput").value.trim();
+        saveState(true); updateSyncBadge(); toast("Sync URL saved");
+      });
+      document.getElementById("btnSyncNow").addEventListener("click", () => pushToCloud(false));
+      document.getElementById("btnFetchNow").addEventListener("click", () => fetchFromCloud(false));
+      document.getElementById("btnToggleAutoSync").addEventListener("click", () => {
+        state.autoSync = !state.autoSync;
+        saveState(true); updateSyncBadge(); setupAutoSyncTimer();
+        toast("Auto-Sync " + (state.autoSync ? "ON" : "OFF"));
+      });
+      document.getElementById("headerSyncBtn").addEventListener("click", () => switchTab("settings"));
+
+      function setupAutoSyncTimer() {
+        clearInterval(syncTimer);
+        if (state.autoSync && state.syncUrl) {
+          syncTimer = setInterval(() => fetchFromCloud(true), 30000);
+        }
+      }
+
+      document.getElementById("btnCopyAppsScript").addEventListener("click", () => {
+        const script = `function doPost(e){var s=SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();var p=JSON.parse(e.postData.contents);if(p.action==="save"){s.getRange("A1").setValue(JSON.stringify(p.data));}return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);}function doGet(e){var s=SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();var v=s.getRange("A1").getValue()||"{}";return ContentService.createTextOutput(JSON.stringify({data:JSON.parse(v)})).setMimeType(ContentService.MimeType.JSON);}`;
+        navigator.clipboard.writeText(script).then(() => toast("Apps Script code copied!")).catch(() => prompt("Copy this code:", script));
+      });
+
+      // Init
+      renderAll();
+      setupAutoSyncTimer();
+    })();
+  </script>
+</body>
+</html>
